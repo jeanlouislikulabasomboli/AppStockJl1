@@ -60,7 +60,7 @@ h1,h2,h3,h4{margin:0;font-weight:700;letter-spacing:-.01em}
 .rail-sep{height:1px;background:var(--border);margin:8px 6px}
 
 #topbar{position:sticky;top:0;z-index:40;height:var(--top-h);display:flex;align-items:center;gap:8px;
-  padding:0 12px;background:color-mix(in srgb,var(--bg) 86%,transparent);
+  padding:0 12px;background:var(--bg);background:color-mix(in srgb,var(--bg) 86%,transparent);
   backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid var(--border)}
 #topbar .ttl{font-weight:700;font-size:16px;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .icon-btn{width:38px;height:38px;border-radius:11px;border:1px solid var(--border);background:var(--surface);
@@ -74,7 +74,7 @@ h1,h2,h3,h4{margin:0;font-weight:700;letter-spacing:-.01em}
 @media(min-width:960px){#view{padding:22px 26px}}
 
 #navBottom{position:fixed;bottom:0;left:0;right:0;z-index:45;height:calc(var(--nav-h) + env(safe-area-inset-bottom));
-  padding-bottom:env(safe-area-inset-bottom);display:flex;background:color-mix(in srgb,var(--surface) 92%,transparent);
+  padding-bottom:env(safe-area-inset-bottom);display:flex;background:var(--surface);background:color-mix(in srgb,var(--surface) 92%,transparent);
   backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border-top:1px solid var(--border)}
 #navBottom button{flex:1;border:none;background:none;display:flex;flex-direction:column;align-items:center;
   justify-content:center;gap:3px;color:var(--muted);font-size:10.5px;font-weight:600;cursor:pointer;position:relative}
@@ -147,6 +147,12 @@ h1,h2,h3,h4{margin:0;font-weight:700;letter-spacing:-.01em}
   box-shadow:var(--shadow);cursor:pointer;display:grid;place-items:center}
 .fab:active{transform:scale(.94)}
 @media(min-width:960px){.fab{bottom:26px}}
+
+@supports not (aspect-ratio:1/1){
+  .ph{height:108px}
+  .cam-wrap{height:68vh}
+  .collage-stage{height:100vw}
+}
 
 /* ===== Tables ===== */
 .tbl-wrap{overflow-x:auto;border:1px solid var(--border);border-radius:12px;background:var(--bg2)}
@@ -877,7 +883,7 @@ function movRow(m){
   const isIn=m.type==="IN";
   return `<div class="list-item" data-mov="${m.id}">
     <div class="avatar" style="background:${isIn?"var(--in-soft)":"var(--out-soft)"};color:${isIn?"var(--in)":"var(--out)"}">${isIn?"⬇":"⬆"}</div>
-    <div class="li-main"><b>${isIn?esc(t("entry")):esc(t("exit"))} · ${fmtN(movQty(m))} ${esc(m.lines[0]?byId(S.articles,m.lines[0].articleId)?.unit||"":"")}</b>
+    <div class="li-main"><b>${isIn?esc(t("entry")):esc(t("exit"))} · ${fmtN(movQty(m))} ${esc(m.lines[0]?((byId(S.articles,m.lines[0].articleId)||{}).unit||""):"")}</b>
     <span>${isIn?esc(partnerName(m.partnerId))+" → "+esc(entName(m.entityId)):esc(entName(m.entityId))+" → "+esc(partnerName(m.partnerId))} · ${fmtDT(m.ts)}</span></div>
     ${m.photos&&m.photos.length?`<span class="muted">📷 ${m.photos.length}</span>`:""}
   </div>`;
@@ -1132,7 +1138,7 @@ function lineCard(l,i){
     <div class="mini">
       <select data-f="articleId" data-i="${i}"><option value="">—</option>
         ${S.articles.map(a=>`<option value="${a.id}" ${l.articleId===a.id?"selected":""}>${esc((a.code?a.code+" · ":"")+a.name)}</option>`).join("")}</select>
-      <input type="number" step="any" min="0" data-f="qty" data-i="${i}" value="${l.qty??""}" placeholder="${esc(t("qty"))}">
+      <input type="number" step="any" min="0" data-f="qty" data-i="${i}" value="${l.qty==null?"":l.qty}" placeholder="${esc(t("qty"))}">
       <select data-f="zoneId" data-i="${i}"><option value="">${esc(t("zone"))}</option>
         ${S.zones.map(z=>`<option value="${z.id}" ${l.zoneId===z.id?"selected":""}>${esc(z.name)}</option>`).join("")}</select>
     </div>
@@ -1164,7 +1170,7 @@ function wizStep5(){
     <div class="muted" style="margin-bottom:8px">${fmtDT(WIZ.ts)}${WIZ.ref?" · "+esc(WIZ.ref):""}</div>
     ${WIZ.lines.map(l=>`<div class="row" style="padding:4px 0;font-size:13.5px">
       <span style="flex:1">${esc(artName(l.articleId))}${l.zoneId?" · "+esc(zoneName(l.zoneId)):""}</span>
-      <b>${fmtN(+l.qty||0)} ${esc(byId(S.articles,l.articleId)?.unit||"")}</b></div>`).join("")}
+      <b>${fmtN(+l.qty||0)} ${esc((byId(S.articles,l.articleId)||{}).unit||"")}</b></div>`).join("")}
     <div class="row" style="justify-content:space-between;border-top:1px solid var(--border);margin-top:8px;padding-top:8px">
       <span class="sub">${esc(t("per_total"))}</span><b>${fmtN(WIZ.lines.reduce((s,l)=>s+(+l.qty||0),0))}</b></div>
     ${WIZ.photos.length?`<div class="photo-grid" style="margin-top:10px">${WIZ.photos.map(p=>`<div class="ph"><img src="${p.dataUrl}"></div>`).join("")}</div>`:""}
@@ -1249,7 +1255,7 @@ function readWizStep2(){
   const e=$("#wEnt"), p=$("#wPart"), ts=$("#wTs"), ref=$("#wRef"), note=$("#wNote");
   if(e) WIZ.entityId=e.value;
   if(p) WIZ.partnerId=p.value;
-  if(ts&&ts.value) WIZ.ts=new Date(ts.value).getTime();
+  if(ts&&ts.value){ const tv=new Date(ts.value).getTime(); if(!isNaN(tv)) WIZ.ts=tv; }
   if(ref) WIZ.ref=ref.value.trim();
   if(note) WIZ.note=note.value.trim();
 }
@@ -2033,7 +2039,7 @@ function openMovementSheet(id){
     </div>
     ${m.lines.map(l=>`<div class="row" style="padding:6px 0;border-bottom:1px solid var(--border);font-size:13.5px">
       <span style="flex:1">${esc(artName(l.articleId))}${l.zoneId?" · "+esc(zoneName(l.zoneId)):""}${l.note?" · "+esc(l.note):""}</span>
-      <b>${fmtN(+l.qty||0)} ${esc(byId(S.articles,l.articleId)?.unit||"")}</b></div>`).join("")}
+      <b>${fmtN(+l.qty||0)} ${esc((byId(S.articles,l.articleId)||{}).unit||"")}</b></div>`).join("")}
     ${m.photos&&m.photos.length?`<h3 style="font-size:13.5px;margin:12px 0 8px">📷 ${m.photos.length} ${esc(t("photos_n"))}</h3>
       <div class="photo-grid">${m.photos.map(p=>`<div class="ph"><img src="${PHOTOS[p]||""}" data-ph="${p}"></div>`).join("")}</div>`:""}
     <div class="actions" style="margin-top:14px">
@@ -2353,7 +2359,18 @@ Object.assign(I18N.en,{
   free_classif:"Free classification: create your own article groups.",
   no_cat_hint:"Categorisation stays free and optional.",
   unknown:"Unknown", tg_steps:"1) @BotFather → /newbot → paste the token here.\n2) Create a private channel → add the bot as administrator.\n3) Get the channel ID (@getidsbot added to the channel) and paste it here.\n4) “Back up now” sends your data to the channel; “Restore” fetches it on any device."});
+window.addEventListener("error", function(ev){
+  try{
+    var msg="⚠️ "+(ev&&ev.message?ev.message:"Erreur");
+    var box=document.getElementById("fatal");
+    if(!box){ box=document.createElement("div"); box.id="fatal";
+      box.style.cssText="position:fixed;left:10px;right:10px;bottom:14px;z-index:999;background:#7f1d1d;color:#fff;padding:10px 12px;border-radius:10px;font:12.5px system-ui;max-height:40vh;overflow:auto";
+      document.body.appendChild(box); }
+    box.textContent+=msg+"\n";
+  }catch(e){}
+});
 function boot(){
+  try{
   loadState();
   applyTheme(); applyLang(); injectManifest();
   $("#btnTheme").onclick=()=>{ S.settings.theme=S.settings.theme==="dark"?"light":"dark"; saveState(); applyTheme(); injectManifest(); };
@@ -2367,6 +2384,13 @@ function boot(){
   window.addEventListener("online", ()=>{ setSyncDot(tgConfigured()?"ok":""); fetchWeather(); });
   window.addEventListener("offline", ()=>setSyncDot("warn"));
   if(tgConfigured()&&navigator.onLine) setSyncDot("ok");
+  }catch(err){
+    var box=document.getElementById("fatal")||document.body;
+    var d=document.createElement("div");
+    d.style.cssText="position:fixed;left:10px;right:10px;bottom:14px;z-index:999;background:#7f1d1d;color:#fff;padding:10px 12px;border-radius:10px;font:12.5px system-ui";
+    d.textContent="Erreur démarrage : "+(err&&err.message?err.message:err);
+    document.body.appendChild(d);
+  }
 }
 document.addEventListener("DOMContentLoaded", boot);
 </script>
